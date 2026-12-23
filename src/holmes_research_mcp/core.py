@@ -22,6 +22,7 @@ from .policy import (
     validate,
     validate_command,
 )
+from .selection import GUIDE, POLICY, SelectionGuard, stopped
 from .storage import Store
 from .transport import SSH, local_contract
 
@@ -74,23 +75,40 @@ class Service:
         self.profile = profile
         self.db = Store(home)
         self.transport = transport
+        self.guard = SelectionGuard() if profile in ROOT_PROFILES else None
 
-    def invalid(self, name):
+    def invalid(self, name, server=None, *, empty_probe=False):
         out = dict(status="REJECTED", error_code="INVALID_ARGUMENTS", detected_at=now())
-        self.db.record(self.profile, name if name in TOOLS else "invalid", {}, out)
+        if self.guard and name == "get_server_rules":
+            if empty_probe:
+                out.update(
+                    next_action="SUPPLY_TARGET",
+                    lookup_started=False,
+                    policy=POLICY,
+                    guidance="未提供任何参数，未查服务器。请只用本次用户给出的服务器和项目调用。"
+                    + GUIDE,
+                )
+            else:
+                out.update(self.guard.fail_schema(server))
+        self.db.record(
+            self.profile,
+            name if name in TOOLS else "invalid",
+            {"server": server} if isinstance(server, str) and server in SERVERS else {},
+            out,
+        )
         return out
 
     def call(self, name, **p):
         if name not in TOOLS or (
             self.profile == "kimiwork" and name not in ("list_servers", "server_status")
         ):
-            return self.invalid(name)
+            return self.invalid(name, p.get("server"))
         start = monotonic()
         srv = p.get("server")
-        if srv not in SERVERS and (
+        if (not isinstance(srv, str) or srv not in SERVERS) and (
             srv is not None or name not in ("list_servers", "get_operation_logs")
         ):
-            return self.invalid(name)
+            return self.invalid(name, p.get("server"))
         try:
             if set(p) & {
                 "approved",
@@ -107,11 +125,15 @@ class Service:
             if "task_id" in p and p["task_id"] is not None:
                 validate(p["task_id"], r"[a-z][a-z0-9]{0,30}-[0-9a-f]{32}")
         except (KeyError, Refuse):
-            return self.invalid(name)
+            return self.invalid(name, p.get("server"))
         out = dict(server=srv, status="OK", error_code=None, request_id=p.get("request_id"))
         state = {}
         try:
-            out.update(self.dispatch(name, p, state))
+            if self.guard:
+                with self.guard.admit(name, p):
+                    out.update(self.dispatch(name, p, state))
+            else:
+                out.update(self.dispatch(name, p, state))
         except Exception as exc:
             code = (
                 exc.code
@@ -137,6 +159,22 @@ class Service:
             if name == "server_status":
                 out.update(ssh="UNVERIFIED", detected_at=now(), status="UNKNOWN")
             out.update(error_code=code)
+        if (
+            self.guard
+            and out.get("error_code") in ("RUN_SELECTION_REQUIRED", "LOOKUP_STOPPED")
+            and not out.get("stop")
+        ):
+            out.update(stopped(out["error_code"]))
+        if (
+            self.guard
+            and name == "get_server_rules"
+            and out.get("error_code")
+            and not out.get("stop")
+        ):
+            self.guard.fail_schema(srv)
+            out.update(stopped(out["error_code"]))
+        if self.guard and name in ("list_servers", "server_status"):
+            out.update(research_policy=POLICY, research_guidance=GUIDE)
         if state.get("task_id"):
             out["task_id"] = state["task_id"]
         if name == "cancel_task" and out.get("cancel_pending") and out["status"] != "CANCELLED":
@@ -165,14 +203,27 @@ class Service:
                 result["experiment_access"] = self.db.access(self.profile, srv)
                 result["handoff"] = local_contract(srv)
                 result["sources"].append("docs/research-handoff.md")
-                if p.get("run") and not p.get("project"):
-                    raise Refuse("PROJECT_REQUIRED")
-                if p.get("project") is not None:
+                result.update(policy=POLICY, research_guidance=GUIDE)
+                if (
+                    any(p.get(k) is not None for k in ("project", "run"))
+                    or p.get("candidate_offset")
+                    or p.get("selection_id")
+                ):
                     if not result["experiment_access"]:
                         raise Refuse("EXPERIMENT_ACCESS_DISABLED")
-                    result.update(
-                        ssh.call("handoff_context", project=p["project"], run=p.get("run"))
+                    lookup = self.guard.lookup(
+                        ssh,
+                        srv,
+                        p.get("project"),
+                        p.get("run"),
+                        p.get("candidate_offset", 0),
+                        p.get("selection_id"),
                     )
+                    if lookup.get("stop"):
+                        return lookup
+                    result.update(lookup)
+                elif srv in self.guard.barriers:
+                    return self.guard.barriers[srv].blocked()
                 result["guidance"][-1] = (
                     "普通实验以 ubuntu 执行。仅在本人授权的管理任务中显式指定 run_as=root。"
                     "命令使用本机实验授权，传输与取消需单独审批。付费实验、敏感数据和系统变更需要独立授权。"

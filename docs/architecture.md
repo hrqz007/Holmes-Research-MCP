@@ -12,6 +12,10 @@ FastMCP → 严格输入校验 → Service → 独立 SSH 白名单、版本化�
                                               └─ .hrm/jobs/<task_id>
 ```
 
+## 连接内的实验定位
+
+桌面实验入口在 Service 中按已登记服务器建立 SelectionGuard。候选匹配、错误停止和同机请求准入在每台机器的独立锁内判断。跨机器的审计查询按固定顺序取锁。实验执行不占用选轮锁。候选不写进数据库，不新增审批类型，重连后重新读取目标服务器的交接。
+
 ## 进程与信任边界
 
 `server.py` 使用官方 mcp 1.30.0 的 FastMCP 注册工具，扩展调用入口检查 JSON Schema 多余参数，在线程中执行阻塞 I/O。stdout 只承载 UTF-8 JSON-RPC。[stdio 规范](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)规定了消息的行边界。没有 HTTP 服务、端口、代理、驻留监控或云端中转。Python 3.12 为本次安装版本，运行时依赖由 uv.lock 锁定。界面和诊断按需运行，不是远端实验的存活条件。

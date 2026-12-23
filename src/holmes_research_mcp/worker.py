@@ -608,6 +608,11 @@ def dispatch(r):
     if r["op"] in ("list", "read", "file_prepare", "file_publish", "file_clean"):
         return files(r)
     if r["op"] == "handoff_context":
+        if r.get("candidate_offset"):
+            page = handoff_call(
+                r, "list", project=r["project"], offset=r["candidate_offset"], limit=8
+            )
+            return dict(handoff_context=dict(page, selection="AMBIGUOUS_RUN", project=r["project"]))
         return dict(
             handoff_context=handoff_call(r, "context", project=r["project"], run=r.get("run"))
         )

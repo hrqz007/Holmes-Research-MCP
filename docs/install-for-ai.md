@@ -1,4 +1,6 @@
-# Windows 新电脑接入手册
+# Windows 新电脑接入手册 · v1.1.0
+
+已装过 HRM 或发现指向现有安装的客户端条目时，先读[原地升级手册](upgrade-for-ai.md)。不要把新仓库覆盖到已有目录，不要把另一台电脑的安装目录复制过来。
 
 目标是让桌面客户端自动发现本地 HRM，并用这台电脑自己的身份访问管理员授权的实验服务器。安装、注册、连通、实验权限、客户端实调是五个独立的验收项。
 
@@ -7,7 +9,7 @@
 1. 确认目标是当前 Windows 用户。列出用户要求且实际已装的客户端。可选名为 minimax、antigravity、kimi。Bunny 包含在 minimax 内。请勿替用户配置 Codex、Kimi Code 或 Antigravity IDE。
 2. 用户只需提供私有文件所在的本地路径。首次使用建议放在个人 Documents 下的 hrm-servers.private.json。不要打开文件后把内容贴回对话。不要从公开仓库、帖子或聊天猜测 IP、别名、主机密钥、端口或密码。
 3. 站点文件包含连接地址、服务器身份和校验信息，不能替代登录身份。新电脑需要服务器已授权的 SSH 公钥对应的本机身份。不要移动或复制其他设备的私钥、.venv、Windows 凭据、客户端配置、SQLite 或 DPAPI 备份。
-4. 在非管理员 PowerShell 中检查依赖。只汇总可用性，不输出密钥和环境变量。
+4. 在非管理员 PowerShell 中检查依赖。确认同一台电脑上是否已有安装，若仅其他用户已装，不得读取他们的安装资料。只汇总可用性，不输出密钥和环境变量。
 
 ~~~powershell
 Get-Command git.exe, uv.exe, ssh.exe, ssh-add.exe -ErrorAction SilentlyContinue
@@ -42,14 +44,18 @@ $parent = Join-Path $HOME 'Apps'
 New-Item -ItemType Directory -Path $parent -Force | Out-Null
 $repo = Join-Path $parent 'Holmes-Research-MCP'
 if (Test-Path -LiteralPath $repo) { throw 'Existing directory. Verify it before reuse.' }
-git clone --depth 1 --branch v1.0.0 https://github.com/hrqz007/Holmes-Research-MCP.git "$repo"
+git clone --depth 1 --branch v1.1.0 https://github.com/hrqz007/Holmes-Research-MCP.git "$repo"
 if ($LASTEXITCODE -ne 0) { throw 'Clone failed' }
-Set-Location -LiteralPath $repo
-git rev-parse HEAD
-git status --short
+Set-Location -LiteralPath $repo -ErrorAction Stop
+$commit = git rev-parse HEAD
+if ($LASTEXITCODE) { throw 'Unknown revision' }
+$tag = git rev-parse 'refs/tags/v1.1.0^{commit}'
+if ($LASTEXITCODE -or $tag -ne $commit) { throw 'Unexpected revision' }
+$changes = git status --porcelain
+if ($LASTEXITCODE -or $changes) { throw 'Inspect the checkout first' }
 ~~~
 
-若目录已存在，核对 origin、版本和本地修改，禁止覆盖。不要直接执行从网页复制的远程脚本。发布包可以使用 Get-FileHash -Algorithm SHA256 核对。先阅读 Setup.cmd、scripts/setup_pc.py、inventory.py、onboard.py 与相应客户端适配器。运行时依赖按 uv.lock 安装。预览阶段 uv 可能先准备 Python 解释器。
+若目录已存在，核对 origin、版本和本地修改，禁止覆盖。不要直接执行从网页复制的远程脚本。没有 Git 时使用[固定版 Windows ZIP](https://github.com/hrqz007/Holmes-Research-MCP/releases/tag/v1.1.0)，按[校验及解压步骤](upgrade-for-ai.md#zip)在空目录核对 SHA-256。新装只需解压新版到最终位置，切换到含 Setup.cmd 的目录继续第 3 步。先阅读 Setup.cmd、scripts/setup_pc.py、inventory.py、onboard.py 与相应客户端适配器。运行时依赖按 uv.lock 安装。预览阶段 uv 可能先准备 Python 解释器。
 
 ## 3　预览和执行
 
@@ -95,12 +101,14 @@ $py = '.\.venv\Scripts\python.exe'
 & $py -I -m holmes_research_mcp experiment-access status
 ~~~
 
-获得实验授权后，先通过 get_server_rules(server,project,run) 读取已获准的交接。只给项目且多轮并存时核实候选再选。新电脑没有旧任务的本机标记，原查询或取消接口可能返回 TASK_NOT_FOUND。通过同机 context、show、jobs 和产物核对，不复制旧电脑的数据库，不重复启动。详见[共用指南](research-handoff.md)。
+获得实验授权后，先通过 get_server_rules(server,project,run) 读取已获准的交接。只给项目且多轮并存时仅列候选，等用户在对话里选序号或轮次。助手带上原候选的 selection_id 重查。不增加 HRM 选轮审批。按[升级后的只读验收](upgrade-for-ai.md#verify)核对 run-choice-chat-v2、跨项目调用、Bunny 独立分派和错误停止。新电脑没有旧任务的本机标记，原查询或取消接口可能返回 TASK_NOT_FOUND。通过同机 context、show、jobs 和产物核对，不复制旧电脑的数据库，不重复启动。详见[共用指南](research-handoff.md)。
 
 ## 6　故障和撤回
 
 |提示|处理|
 |---|---|
+|AMBIGUOUS_RUN / RUN_SELECTION_REQUIRED|只给候选，等用户在聊天选择。不可自己按时间挑选，不能把选择当作执行授权|
+|HANDOFF_NOT_FOUND / NO_HANDOFF / LOOKUP_STOPPED|报告真实错误并停止。只在用户纠正后用原连接的更正标识查询，不换机、不申请目录权限|
 |SSH_AGENT_UNAVAILABLE / SSH_AUTH|确认 Windows Agent 已启动、已加载当前身份、该公钥已在对应主机授权。不要让用户把私钥发到聊天|
 |SSH_HOST_KEY / IDENTITY_MISMATCH|暂停该主机，向管理员独立核对主机公钥、实际 hostname，以及是否发生重装。不要自动接受新密钥|
 |HANDOFF_VERSION / MISMATCH / UNVERIFIED|核对站点的脚本和指南摘要。连接可能成功，但交接还未验证。禁止自动覆盖远端文件|

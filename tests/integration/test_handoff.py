@@ -213,7 +213,10 @@ def test_cold_start_contract(tmp_path, profile):
             tools = {t.name: t for t in (await session.list_tools()).tools}
             assert len(tools) == 11
             assert "handoff" in tools["execute_command"].inputSchema["properties"]
-            assert {"project", "run"} <= tools["get_server_rules"].inputSchema["properties"].keys()
+            fields = tools["get_server_rules"].inputSchema["properties"]
+            assert {"project", "run", "candidate_offset", "selection_id"} <= fields.keys()
+            status = await session.call_tool("list_servers", {})
+            assert status.structuredContent["research_policy"] == "run-choice-chat-v2"
             for server in SERVERS:
                 result = await session.call_tool("get_server_rules", {"server": server})
                 assert not result.isError

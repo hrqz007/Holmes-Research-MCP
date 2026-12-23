@@ -79,3 +79,54 @@ def test_closed_by_default():
     for root in ("/", "/home/ubuntu/../work", "/root/secret"):
         with pytest.raises(ValueError):
             inv.parse(inv.canonical(dict(fixture(), root=root)))
+
+
+@pytest.mark.parametrize("bad", ["missing", "moved", "changed", "cli-site", "cli-clients", None])
+def test_preview_upgrade(tmp_path, monkeypatch, bad):
+    """Check a minimal managed checkout. No uv, SSH, or user profile writes."""
+    import os
+    import shutil
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2]
+    checkout = tmp_path / "app folder"
+    for rel in (
+        "scripts/setup_pc.py",
+        "scripts/windows.py",
+        "src/holmes_research_mcp/inventory.py",
+        "src/holmes_research_mcp/__init__.py",
+    ):
+        dest = checkout / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(root / rel, dest)
+    local = tmp_path / "profile"
+    local.mkdir()
+    monkeypatch.setattr(inv, "STORE", local / "HRM-Sites")
+    monkeypatch.setattr(inv, "SITE", inv.STORE / "servers.json")
+    src = tmp_path / "private.json"
+    src.write_bytes(inv.canonical(fixture()))
+    site = inv.install(src)
+    if bad == "changed":
+        inv.hosts_path(site).write_text("changed")
+    if bad != "missing":
+        mark = checkout / ".venv/.hrm-managed"
+        mark.parent.mkdir()
+        mark.write_text(str(tmp_path if bad == "moved" else checkout), encoding="utf-8")
+    before = {p.name: p.read_bytes() for p in inv.STORE.iterdir()}
+    args = {"cli-site": ["--site", str(src)], "cli-clients": ["--clients", "kimi"]}.get(bad, [])
+    proc = subprocess.run(
+        [sys.executable, "-I", str(checkout / "scripts/setup_pc.py"), "--upgrade", *args],
+        env=dict(os.environ, LOCALAPPDATA=str(local)),
+        capture_output=True,
+        timeout=20,
+    )
+    assert (proc.returncode == 0) == (bad is None)
+    assert b"example.invalid" not in proc.stdout + proc.stderr
+    if bad is None:
+        plan = json.loads(proc.stdout)
+        assert plan["operation"] == "upgrade" and plan["plan"] == "preview"
+        assert not plan["global_clients"] and not plan["grant_privileges"]
+        assert not plan["modify_ssh"] and not plan["probe_all"]
+    assert {p.name: p.read_bytes() for p in inv.STORE.iterdir()} == before

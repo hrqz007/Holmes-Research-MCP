@@ -13,6 +13,7 @@ try {
     if (Test-Path -LiteralPath $venv) {
         if (((Get-Item -LiteralPath $venv -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) -or
             -not (Test-Path -LiteralPath "$venv\Lib\site-packages\holmes_research_mcp-1.0.0.dist-info") -and
+            -not (Test-Path -LiteralPath "$venv\Lib\site-packages\holmes_research_mcp-1.1.0.dist-info") -and
             -not (Test-Path -LiteralPath "$venv\.hrm-managed")) {throw 'Unknown .venv. Use a clean HRM directory.'}
     }
     $env:UV_PROJECT_ENVIRONMENT = $venv

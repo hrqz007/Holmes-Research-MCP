@@ -10,7 +10,7 @@
 |---|---|---|
 |list_servers|无|返回 servers 数组和用途，不连接主机|
 |server_status|server|实际 hostname、user、os、cpu、cores、load、memory_mib、disk_bytes、ssh、detected_at。handoff_check 反映交接脚本和指南是否相同。连接失败为 UNVERIFIED 和 UNKNOWN|
-|get_server_rules|server，实验入口可加 project 和 run|root、project、async_limit、sources 和 guidance。实验入口另有 handoff。和服务器 info 返回相同的字段定义、版本、提示与操作模板|
+|get_server_rules|server，实验入口可加 project、run、selection_id 和 candidate_offset|root、project、async_limit、sources 和 guidance。实验入口另有 handoff。和服务器 info 返回相同的字段定义、版本、提示与操作模板|
 |list_files|server、path、offset=0、limit=50|项目内目录，返回 entries、next_offset、more。过滤隐藏项可能出现空页，按 more 继续|
 |read_file|server、path、offset=0、limit=8192|UTF-8 普通文本，text、size、next_offset、truncated。最大文件 32 MiB|
 |execute_command|server、command、workdir、timeout_seconds、request_id、mode、实验入口另有 run_as、purpose 和 handoff|普通项目需审批，实验入口依本机授权。sync 限 1–60 秒，async 限 1–604800 秒。命令 UTF-8 最多 8192 字节。启动执行返回 task_id、状态及可用日志|
@@ -32,7 +32,20 @@
 
 获取 get_server_rules.handoff。用 server_status.handoff_check 核实版本，MATCH、MISMATCH、UNVERIFIED 分别表示两份文件一致、存在差异、未能核实。检查不影响普通状态查询。实验端可通过 execute_command 使用其中的 info、list、jobs、show、append 模板。详见[共用指南](research-handoff.md)。
 
-实验入口 get_server_rules 只传 server 时返回离线规则。传 project 后自动读取 handoff_context。存在多个候选时 AMBIGUOUS_RUN，需指定 run 后重新读取。已有轮次写入必须传刚读到的 read_ref 和 latest 对应的 expected_revision。新轮次才用 0。以下是 execute_command 的 handoff 示例。
+实验入口 get_server_rules 只传 server 时返回离线规则。传 project 后自动读取 handoff_context。存在多个候选时返回 AMBIGUOUS_RUN，按下述流程选择。已有轮次写入必须传刚读到的 read_ref 和 latest 对应的 expected_revision。新轮次才用 0。
+### 聊天选轮协议
+
+实验入口的 list_servers 和 server_status 返回 research_policy=run-choice-chat-v2。Kimi Work 的 hrm-status 只负责状态，验收交接请使用 hrm-lab。以下示例名称均为演示。
+
+1. 项目明确、轮次不明时调用 get_server_rules(server="labone", project="sample-project")。用户已明确给出完整轮次时首次查询可直接带 run。接手前核对服务器、项目、完整轮次及版本。进度直接用 status、revision 和 execution.exit_code，缺少的字段报告未知。
+2. 多轮的 status 为 AMBIGUOUS_RUN，stop=true、retryable=false、next_action=ASK_USER。只显示 handoff_context.entries 中的序号、run、status、revision、time、actor。每页至多 8 行。用户明确要下一页时才把 next_offset 作为 candidate_offset 传回。不要推荐最新一轮或遍历详情。
+3. 听到“选第二个”后，助手在原连接按实际展示顺序定位那一行。把其完整 run 和 selection_id 连同原 server、project 再传给 get_server_rules。用户无须填写标识或打开管理器。缺失、错配、串机或旧批次不能取回详情。选择后重读当前交接，同批标识一起失效。该标识不授予执行权限。
+4. 定位失败或 stop=true 时立即向用户或分派者报告，不申请权限、换机、访问本机、查文件、日志或执行命令。收到用户对失败目标的明确纠正后，仅在原连接将 correction_id 作为 selection_id，带更正的完整目标重查。子任务自己读取，不能把其他连接的选择标识当作自己的。
+5. 同一连接等待选择或纠正期间，HRM 拦截该服务器的文件、任务、命令和审计补查，无服务器过滤的审计也暂停。list_servers 和 server_status 仍可用于独立诊断。已接受的任务不会被终止。作用域见[安全边界](security.md)。
+
+### 受管实验
+
+以下是 execute_command 的 handoff 示例。
 
 ~~~json
 {

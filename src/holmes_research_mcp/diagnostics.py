@@ -8,6 +8,7 @@ from mcp.client.stdio import stdio_client
 from .adapters import DEFAULT, PROJECTS, effective_adapter, entry, installed
 from .core import TOOLS, Service
 from .policy import HOME, ROOT_PROFILES, SERVERS, Refuse
+from .selection import POLICY
 from .transport import check_agent
 
 
@@ -49,6 +50,13 @@ async def check_profile(profile, workspace=DEFAULT):
                 or len(call.structuredContent["servers"]) != len(SERVERS)
             ):
                 raise Refuse("HANDSHAKE_FAILED")
+            if profile in ROOT_PROFILES:
+                rules = names["get_server_rules"].inputSchema["properties"]
+                if (
+                    not {"selection_id", "candidate_offset"} <= rules.keys()
+                    or call.structuredContent.get("research_policy") != POLICY
+                ):
+                    raise Refuse("SCHEMA_MISMATCH")
             return {
                 "profile": profile,
                 "protocol": init.protocolVersion,

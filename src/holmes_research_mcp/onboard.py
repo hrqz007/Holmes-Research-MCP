@@ -6,10 +6,12 @@ import json
 import subprocess
 import sys
 
+from . import __version__
 from .adapters import GlobalAdapter
 from .core import Service
 from .diagnostics import check_profile
 from .policy import BASE, ROOT_PROFILES, SERVERS, SITE, Refuse
+from .selection import POLICY
 from .transport import check_agent
 
 
@@ -38,7 +40,15 @@ def setup(connect, clients):
     service = Service("diagnostic")
     access = sum(service.db.access(p, s) for p in ROOT_PROFILES for s in SERVERS)
     print(
-        json.dumps(dict(runtime="READY", inventory_count=len(SERVERS), existing_grants=access)),
+        json.dumps(
+            dict(
+                runtime="READY",
+                version=__version__,
+                research_policy=POLICY,
+                inventory_count=len(SERVERS),
+                existing_grants=access,
+            )
+        ),
         flush=True,
     )
     if clients and not connect:
