@@ -1,38 +1,89 @@
-# Holmes Research MCP · v1.1.0
+<h1 align="center">
+  <img src="docs/assets/observatory.svg" alt="Holmes Research MCP" width="100%">
+</h1>
 
-**用 Windows 桌面 AI 管理自己的 Ubuntu 科研服务器。** HRM 作为本地 stdio MCP 进程，由客户端按需启动。任务在服务器执行，交接记录按服务器、项目和实验轮次保存。
+<p align="center">
+  <strong>换个桌面 AI，接着做同一轮实验。</strong>
+</p>
 
-[新电脑安装](docs/install-for-ai.md) · [已有电脑升级](docs/upgrade-for-ai.md) · [Windows 发布包与校验值](https://github.com/hrqz007/Holmes-Research-MCP/releases/tag/v1.1.0) · [准备自己的站点](docs/site.md) · [工具契约](docs/tools.md) · [科研交接](docs/research-handoff.md) · [安全边界](docs/security.md)
+<p align="center">
+  <a href="https://github.com/hrqz007/Holmes-Research-MCP/releases/tag/v1.1.0"><img src="docs/assets/release.svg" alt="下载 Windows v1.1.0 安装包与校验值"></a>
+  <a href="docs/install-for-ai.md"><img src="docs/assets/install.svg" alt="新电脑安装指南"></a>
+  <a href="docs/upgrade-for-ai.md"><img src="docs/assets/upgrade.svg" alt="已有电脑原地升级指南"></a>
+</p>
 
-## 本版变化
+<p align="center">
+  <a href="#ai">AI 提示词</a> · <a href="docs/research-handoff.md">科研交接</a> · <a href="docs/tools.md">工具列表</a> · <a href="CHANGELOG.md">更新记录</a>
+</p>
 
-- 项目有多轮实验时，先列候选。在同一对话里回复“选第二个”，助手自动匹配服务器、项目和轮次。**选轮不需要打开 HRM 管理器**。已有的命令、传输和取消权限不变。
-- Bunny 主会话与分派任务分别读取交接。找不到目标时立即停止，等用户在聊天中更正，不另查电脑或申请权限。
-- 原目录升级复用本机已登记的站点和客户端。安装器默认预览，无常驻更新程序。本次无需改动服务器交接文件。[变更与限制](CHANGELOG.md)
+**Holmes Research MCP（HRM）** 通过 SSH 将 Windows 桌面 AI 连接到你的 Ubuntu 科研服务器。实验在服务器上运行，交接记录也保存在那里。客户端按需启动 HRM，电脑重启后也无需手动打开管理器。
 
-## 谁能连接
+## MiniMax 跑实验，Kimi 看进度
 
-仓库提供源码、安装器和演示配置。下载代码不会取得任何科研服务器的访问权。使用已有站点需要管理员私下提供的配置文件，以及目标服务器已认可、由新电脑本地 Windows SSH Agent 持有的用户身份。管理员可以撤销单台设备的登录权。
+以虚构的 `retrieval` 项目为例。昨晚你用 MiniMax Code 跑了两轮检索实验，今天打开 Kimi Work 查看结果。
 
-|场景|怎么开始|
-|---|---|
-|已有 v1.0.0 或 v1.1.0|按[原地升级](docs/upgrade-for-ai.md)维护，保留原目录、私有站点及实验授权范围|
-|新电脑接入现有站点|把私有站点文件放在仓库之外，让 AI 按下方指令操作|
-|给自己的实验室部署|阅读[站点手册](docs/site.md)，自行建立受信清单和科研目录|
-|只想看代码或测试|读[开发说明](docs/development.md)，离线测试无需真实服务器|
-|想让另一个 AI 接着分析|指定服务器、项目名和实验轮次，读取对应交接后再操作|
+> **你**　看看 labone 上 retrieval 项目的进度，先别重跑。
+>
+> **Kimi**　有两轮实验，① 基线检索，② 加入重排。你想看哪一轮？
+>
+> **你**　选第二个。
+>
+> **Kimi**　重排实验已完成。交接记录显示，有 12 条查询的排名下降了，下一步是逐条复核。
 
-## 复制给新电脑上的 AI
+HRM 按 **服务器 → 项目 → 实验轮次** 区分记录。多轮并存时，在原聊天里选一次就行，无需打开管理器。之后在 Antigravity 里指定同一轮，就能继续分析这 12 条查询。
 
-> 请在 Windows 上安装 https://github.com/hrqz007/Holmes-Research-MCP 的 v1.1.0，先读 AGENTS.md 和 docs/install-for-ai.md。使用我私下提供的站点文件，按实际安装的客户端选择 MiniMax Code（含 Bunny）、Antigravity 独立桌面版和 Kimi Work。先预览，再安装、核验主机公钥和交接版本，执行只读验收。禁止上传站点文件、复制私钥、关闭主机校验或自行授予实验权限。遇到本人登录、授权新设备或 Kimi 点击安装时明确提示。请逐项报告已验证和未验证的功能。
+- **接手前**，助手先读服务器上的交接。Bunny 主会话和分派的子任务各自读取，找不到目标就停下报告。
+- **工作后**，HRM 记录受管命令的退出状态，助手再补充结论、产物路径和下一步。纯查询不写交接。
+- **换电脑时**，新设备需独立获得 SSH 授权。各端共享[服务器上的实验记录](docs/research-handoff.md)，聊天、审批库和任务索引留在原电脑。
 
-## 复制给已安装电脑上的 AI
+<a id="ai"></a>
+## 让 AI 安装或升级
 
-> 请把这台 Windows 电脑上的 Holmes Research MCP 原地升级到 https://github.com/hrqz007/Holmes-Research-MCP/releases/tag/v1.1.0 。先读目标版本的 AGENTS.md 和 docs/upgrade-for-ai.md。识别 Git 或 Windows ZIP 安装，检查本地修改，核验来源，保留回退副本。更新原目录的公开源码，再预览并执行 Setup.cmd --upgrade。沿用已登记站点、主机信任、客户端、数据库和已有权限。不要重新注册或授权，不上传任何私有资料。按已有许可只读验收，分别报告 MiniMax、Bunny 主会话和子任务、Kimi Work、Antigravity 的实际结果及未验证项。
+**首次接入**需要管理员提供的私有站点文件，以及本机 Windows SSH Agent 中已获服务器授权的身份。把站点文件放在仓库外，只告诉助手本地路径。自行部署请先读[站点管理员手册](docs/site.md)。
 
-## 快速开始
+**已有安装**可在原目录升级到 v1.1.0，沿用站点、客户端和权限。本次升级无需修改服务器上的交接文件。
 
-准备 Windows x64、Git、uv、系统 OpenSSH Client 和已授权的 SSH Agent。以下以两个客户端为例。在 PowerShell 中运行，替换站点文件路径。已有同名目录时先检查来源。
+<details>
+<summary><strong>首次安装</strong>　·　展开后复制给新电脑上的 AI</summary>
+
+~~~text
+请在这台 Windows 电脑上安装 Holmes Research MCP v1.1.0。
+仓库 https://github.com/hrqz007/Holmes-Research-MCP
+先读目标版本的 AGENTS.md、docs/install-for-ai.md 和 docs/security.md。
+发现已有安装时停止新装，先核对原目录和版本。
+
+使用我私下提供的站点文件路径，只接入我指定且已经安装的客户端。
+可选 MiniMax Code（含 Bunny）、Kimi Work 桌面版、Antigravity 独立桌面版。
+先预览，核对授权范围后再安装。核验服务器身份、交接版本并逐项只读验收。
+遇到设备公钥授权、本人登录或 Kimi 插件安装时，告诉我需要操作哪一步。
+不要上传站点资料、复制私钥、放宽主机校验或自行授予实验权限。
+分别报告实际通过、失败和未验证的项目，Bunny 主会话与子任务分开验证。
+~~~
+
+</details>
+
+<details>
+<summary><strong>已有安装</strong>　·　展开后复制给原电脑上的 AI</summary>
+
+~~~text
+请将本机 Holmes Research MCP 原地升级到 v1.1.0。
+发布页 https://github.com/hrqz007/Holmes-Research-MCP/releases/tag/v1.1.0
+先读目标版本的 AGENTS.md 和 docs/upgrade-for-ai.md。
+确认原目录及 Git 或 Windows ZIP 安装方式，检查本地修改，核验来源，保留回退副本。
+遇到本地修改先停下，不能覆盖。按手册更新公开源码，再预览并应用 Setup.cmd --upgrade。
+保留原站点、主机信任、客户端、数据库和已有权限，不重新注册、授权或上传私有资料。
+重载客户端后，按已有许可做只读验收，检查聊天选轮和定位失败后的停止行为。
+分别报告 MiniMax、Bunny 主会话和子任务、Kimi Work、Antigravity 的实测结果和未验证项。
+~~~
+
+</details>
+
+<details>
+<summary><strong>手动安装</strong>　·　展开查看 PowerShell 命令</summary>
+
+准备 Windows x64、Git、uv、系统 OpenSSH Client 和已加载身份的 SSH Agent。仅用于新装。以下示例接入 MiniMax Code 和 Antigravity，`--connect` 在应用时检查清单中的**全部服务器**。请先按[安装手册](docs/install-for-ai.md)核对范围，替换文件路径和客户端名称。
+
+**第一步　下载固定版本并预览**
 
 ~~~powershell
 git clone --branch v1.1.0 --depth 1 https://github.com/hrqz007/Holmes-Research-MCP.git
@@ -41,18 +92,47 @@ Set-Location -LiteralPath .\Holmes-Research-MCP -ErrorAction Stop
 $site = Join-Path $HOME 'Documents\hrm-servers.private.json'
 .\Setup.cmd --site "$site" --connect --clients minimax antigravity
 if ($LASTEXITCODE) { throw 'Preview failed' }
-# 确认预览与已授权范围一致后继续
+~~~
+
+**第二步　核对站点、主机数量和客户端后，在同一窗口应用**
+
+~~~powershell
 .\Setup.cmd --site "$site" --connect --clients minimax antigravity --apply
 if ($LASTEXITCODE) { throw 'Inspect the last completed step' }
 ~~~
 
-只选择已获准的客户端。Kimi Work 在客户端列表增加 `kimi`，登记后需在桌面应用中确认安装。首次启动或更新后完全退出再打开相应软件。平时无需常驻管理器。旧入口 Install.cmd 和 scripts/install.ps1 供开发或单独工作区使用，没有导入站点的功能。
+接入 Kimi Work 时，两条命令的客户端列表都要加上 `kimi`。没有 Git 可下载 [Windows ZIP 和 SHA-256 校验文件](https://github.com/hrqz007/Holmes-Research-MCP/releases/tag/v1.1.0)，按[校验与解压说明](docs/upgrade-for-ai.md#zip)操作。跨项目安装使用 `Setup.cmd`，旧的 `Install.cmd` 和 `scripts/install.ps1` 仅用于开发或单独工作区。
 
-## 能力与限制
+</details>
 
-- 11 个工具涵盖服务器清单、状态、规则、受限文件读写、同步与异步命令、查询、取消和审计。Kimi 的独立状态插件只有两项只读工具。
-- 默认没有持续执行授权。授权实验入口后，其所有可见项目均可提交命令，明确选择 root 还取决于远端现有 sudo 权限。只给可信环境启用。上传、下载与取消仍需审批。
-- 不运行本地模型，无需引入新的公网监听服务。服务器使用系统 Python，异步任务带独立监护进程。新电脑通过服务器交接读取实验事实，不迁移旧电脑的聊天、审批库和任务标记。
-- 当前面向 Windows 与 Ubuntu，要求 Windows OpenSSH、Ed25519 主机公钥、ubuntu 登录用户、指定目录结构及 Python 3.12。实测和局限详见[开发说明](docs/development.md)。
+## 验证客户端连接
 
-本项目公开源码，采用 [MITNC-1.0](LICENSE)，包含 NO CLAUDE 限制。请阅读 [CLAUDE.md](CLAUDE.md) 和[第三方依赖清单](docs/third-party.md)。
+安装或升级后，完全退出并重新打开客户端。先用 `list_servers` 列出服务器，再用 `server_status` 核验目标身份。使用共享交接的站点还要检查 `handoff_check=MATCH`。[查看完整验收步骤](docs/upgrade-for-ai.md#verify)
+
+| 客户端 | 在哪里验证 |
+| --- | --- |
+| **MiniMax Code** | 从另一个可信项目打开新会话，验证 HRM 能连接指定服务器。 |
+| **Bunny** | 与 MiniMax 共用配置。检查主会话和新分派子任务各自的工具调用记录。 |
+| **Kimi Work** | 在桌面版「个人插件」中确认安装 `hrm-lab`。`hrm-status` 仅支持清单和状态查询。 |
+| **Antigravity** | 使用独立桌面版，按客户端提示核对工具、服务器和请求范围。 |
+
+## 工具与权限
+
+HRM 的 [11 个工具](docs/tools.md)支持查询服务器和规则、查看文件、执行同步或异步命令、追踪任务、传输文件及查看审计记录。客户端通过本地 stdio 调用，HRM 不运行本地模型，也不需要新增公网监听端口。
+
+> [!IMPORTANT]
+> **安装不会自动授予实验权限。** 启用全局实验入口后，所有能访问它的工作区都可以提交命令。默认以 `ubuntu` 执行。显式请求 `root` 时，能否执行取决于服务器现有的 sudo 权限。仅在可信环境启用。上传、下载和取消任务仍需单独审批。[阅读安全说明](docs/security.md)
+
+**运行环境**　Windows x64、uv 管理的 Python 3.12、Windows OpenSSH。Ubuntu 端使用系统 Python 3.12，需配置 Ed25519 主机公钥、`ubuntu` 登录用户和[科研目录](docs/site.md)。
+
+<p align="center">
+  <img src="docs/assets/meridian.svg" alt="" width="100%">
+</p>
+
+<p align="center">
+  <a href="docs/architecture.md">系统架构</a> · <a href="docs/development.md">开发与测试</a> · <a href="docs/third-party.md">第三方依赖</a>
+</p>
+
+<p align="center">
+  本项目公开源码，采用 <a href="LICENSE">MITNC-1.0</a> 许可，包含 <strong><a href="CLAUDE.md">NO CLAUDE 使用限制</a></strong>。
+</p>

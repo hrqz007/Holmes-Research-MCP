@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="36" viewBox="0 0 108 36" role="img" aria-label="原地升级">
+  <rect x=".5" y=".5" width="107" height="35" rx="7.5" fill="#122b44" stroke="#497482"/>
+  <g fill="none" stroke="#a3ecdb" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14 23a7 7 0 1 0 0-10l-2 3m0-5v5h5m3 6v-8m-3 3 3-3 3 3"/>
+  </g>
+  <text x="65" y="23" text-anchor="middle" fill="#fff" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="600">原地升级</text>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="91" height="36" viewBox="0 0 91 36" role="img" aria-label="v1.1.0">
+  <rect width="91" height="36" rx="8" fill="#117365"/>
+  <g fill="none" stroke="#e1fff4" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20 10v11m-5-4 5 5 5-5m-12 5v3a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3"/>
+  </g>
+  <text x="56.5" y="23" text-anchor="middle" fill="#fff" font-family="Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="600">v1.1.0</text>
+</svg>
