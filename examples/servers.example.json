@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "root": "/home/ubuntu/research-lab",
+  "servers": {
+    "labone": {
+      "address": "example.invalid",
+      "port": 22,
+      "hostname": "compute-a",
+      "label": "Demo A",
+      "host_key": "ssh-ed25519 REPLACE_WITH_VERIFIED_SERVER_PUBLIC_KEY"
+    }
+  }
+}
